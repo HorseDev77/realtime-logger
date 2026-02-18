@@ -1,0 +1,27 @@
+{
+  "name": "polymarket-realtime-logger",
+  "version": "1.0.0",
+  "description": "Real-time data logger for Polymarket BTC 5m and 15m markets",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "dev": "ts-node src/index.ts",
+    "watch": "tsc --watch"
+  },
+  "keywords": ["polymarket", "logger", "realtime", "btc"],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@types/node": "^20.0.0",
+    "dotenv": "^16.4.5",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.9.3",
+    "ws": "^8.18.0",
+    "@types/ws": "^8.5.10"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0"
+  }
+}

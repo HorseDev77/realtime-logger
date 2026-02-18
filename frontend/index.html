@@ -1,0 +1,1199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Polymarket BTC Market Analyzer</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+
+        .controls {
+            padding: 30px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .control-group {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .control-group label {
+            font-weight: 600;
+            color: #333;
+        }
+
+        select {
+            padding: 12px 20px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            background: white;
+            cursor: pointer;
+            transition: all 0.3s;
+            min-width: 300px;
+        }
+
+        select:hover {
+            border-color: #667eea;
+        }
+
+        select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            padding: 30px;
+            background: #f8f9fa;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .stat-card h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 0.9em;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .stat-card .value {
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .stat-card .label {
+            color: #666;
+            font-size: 0.9em;
+            margin-top: 5px;
+        }
+
+        .charts {
+            padding: 30px;
+        }
+
+        .chart-container {
+            margin-bottom: 40px;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .chart-title {
+            font-size: 1.5em;
+            margin-bottom: 20px;
+            color: #333;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .chart-title::before {
+            content: '';
+            width: 4px;
+            height: 24px;
+            background: #667eea;
+            border-radius: 2px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        .error {
+            background: #fee;
+            color: #c33;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px;
+        }
+
+        .no-data {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+            font-style: italic;
+        }
+
+        .tabs {
+            display: flex;
+            background: #f8f9fa;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            background: #f8f9fa;
+            border: none;
+            border-bottom: 3px solid transparent;
+            font-size: 16px;
+            font-weight: 600;
+            color: #666;
+            transition: all 0.3s;
+        }
+
+        .tab:hover {
+            background: #e9ecef;
+            color: #333;
+        }
+
+        .tab.active {
+            background: white;
+            color: #667eea;
+            border-bottom-color: #667eea;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .market-type-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .market-type-btn {
+            padding: 10px 20px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            background: white;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .market-type-btn.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .analysis-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(600px, 1fr));
+            gap: 30px;
+            padding: 30px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📊 Polymarket BTC Market Analyzer</h1>
+            <p>Real-time Market Data Analysis & Visualization</p>
+        </div>
+
+        <div class="tabs">
+            <button class="tab active" data-tab="price-history">Price History</button>
+            <button class="tab" data-tab="analysis">Market Analysis</button>
+            <button class="tab" data-tab="btc-rate">BTC Change Rate</button>
+        </div>
+
+        <div id="price-history-tab" class="tab-content active">
+            <div class="controls">
+                <div class="control-group">
+                    <label for="marketTypeSelect">Market Type:</label>
+                    <select id="marketTypeSelect">
+                        <option value="5min">5-Minute Markets</option>
+                        <option value="15min">15-Minute Markets</option>
+                    </select>
+                    <label for="marketSelect">Select Market:</label>
+                    <select id="marketSelect">
+                        <option value="">Loading markets...</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="stats" class="stats" style="display: none;">
+                <!-- Stats will be populated here -->
+            </div>
+
+            <div id="charts" class="charts">
+                <div class="loading">Select a market to view price history charts</div>
+            </div>
+        </div>
+
+        <div id="analysis-tab" class="tab-content">
+            <div class="controls">
+                <div class="control-group">
+                    <div class="market-type-selector">
+                        <button class="market-type-btn active" data-type="5min">5-Minute Markets</button>
+                        <button class="market-type-btn" data-type="15min">15-Minute Markets</button>
+                    </div>
+                </div>
+            </div>
+            <div id="analysis-grid" class="analysis-grid">
+                <div class="loading">Loading markets for analysis...</div>
+            </div>
+        </div>
+
+        <div id="btc-rate-tab" class="tab-content">
+            <div class="controls">
+                <div class="control-group">
+                    <div class="market-type-selector">
+                        <button class="market-type-btn active" data-type="5min">5-Minute Markets</button>
+                        <button class="market-type-btn" data-type="15min">15-Minute Markets</button>
+                    </div>
+                </div>
+            </div>
+            <div id="btc-rate-grid" class="analysis-grid">
+                <div class="loading">Loading markets for BTC change rate analysis...</div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:3001/api';
+        let upChart = null;
+        let downChart = null;
+        let combinedChart = null;
+        let currentMarketType = '5min';
+        let analysisCharts = new Map();
+
+        // Tab switching
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                const tabName = tab.dataset.tab;
+                
+                // Update tab UI
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                
+                // Update content
+                document.querySelectorAll('.tab-content').forEach(content => {
+                    content.classList.remove('active');
+                });
+                document.getElementById(`${tabName}-tab`).classList.add('active');
+                
+                // Load data for active tab
+                if (tabName === 'analysis') {
+                    loadAnalysisMarkets(currentMarketType);
+                } else if (tabName === 'btc-rate') {
+                    loadBtcRateMarkets(currentMarketType);
+                } else if (tabName === 'price-history') {
+                    loadMarkets();
+                }
+            });
+        });
+
+        // Market type selector in price history tab
+        document.getElementById('marketTypeSelect').addEventListener('change', (e) => {
+            currentMarketType = e.target.value;
+            loadMarkets();
+        });
+
+        // Market type selector in analysis and btc-rate tabs
+        document.querySelectorAll('.market-type-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                // Find all buttons in the same container
+                const container = btn.closest('.market-type-selector');
+                container.querySelectorAll('.market-type-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentMarketType = btn.dataset.type;
+                
+                // Reload appropriate tab content
+                const activeTab = document.querySelector('.tab.active');
+                if (activeTab) {
+                    const tabName = activeTab.dataset.tab;
+                    if (tabName === 'analysis') {
+                        loadAnalysisMarkets(currentMarketType);
+                    } else if (tabName === 'btc-rate') {
+                        loadBtcRateMarkets(currentMarketType);
+                    }
+                }
+            });
+        });
+
+        // Load markets on page load
+        async function loadMarkets() {
+            try {
+                const response = await fetch(`${API_BASE}/markets/${currentMarketType}`);
+                const markets = await response.json();
+                
+                const select = document.getElementById('marketSelect');
+                select.innerHTML = '<option value="">Select a market...</option>';
+                
+                markets.forEach(market => {
+                    const option = document.createElement('option');
+                    option.value = market.filename;
+                    option.textContent = market.displayName;
+                    select.appendChild(option);
+                });
+
+                if (markets.length > 0) {
+                    select.value = markets[0].filename;
+                    loadMarketData(markets[0].filename, currentMarketType);
+                }
+            } catch (error) {
+                console.error('Error loading markets:', error);
+                document.getElementById('marketSelect').innerHTML = 
+                    '<option value="">Error loading markets</option>';
+            }
+        }
+
+        // Load market data when selection changes
+        document.getElementById('marketSelect').addEventListener('change', (e) => {
+            if (e.target.value) {
+                loadMarketData(e.target.value, currentMarketType);
+            }
+        });
+
+        // Load market data and display charts
+        async function loadMarketData(filename, marketType) {
+            const chartsDiv = document.getElementById('charts');
+            chartsDiv.innerHTML = '<div class="loading">Loading market data...</div>';
+
+            try {
+                // Load market data
+                const dataResponse = await fetch(`${API_BASE}/market/${marketType}/${filename}`);
+                if (!dataResponse.ok) throw new Error('Failed to load market data');
+                const marketData = await dataResponse.json();
+
+                // Load stats
+                const statsResponse = await fetch(`${API_BASE}/market/${marketType}/${filename}/stats`);
+                const stats = await statsResponse.ok ? await statsResponse.json() : null;
+
+                // Display stats
+                displayStats(stats, marketData);
+
+                // Display charts
+                displayCharts(marketData);
+            } catch (error) {
+                console.error('Error loading market data:', error);
+                chartsDiv.innerHTML = `<div class="error">Error loading market data: ${error.message}</div>`;
+            }
+        }
+
+        // Display statistics
+        function displayStats(stats, marketData) {
+            const statsDiv = document.getElementById('stats');
+            if (!stats) {
+                statsDiv.style.display = 'none';
+                return;
+            }
+
+            statsDiv.style.display = 'grid';
+            statsDiv.innerHTML = `
+                <div class="stat-card">
+                    <h3>Market ID</h3>
+                    <div class="value">${stats.market_id}</div>
+                </div>
+                <div class="stat-card">
+                    <h3>Start BTC Price</h3>
+                    <div class="value">$${stats.start_btc_price.toFixed(2)}</div>
+                </div>
+                <div class="stat-card">
+                    <h3>End BTC Price</h3>
+                    <div class="value">$${stats.end_btc_price ? stats.end_btc_price.toFixed(2) : 'N/A'}</div>
+                </div>
+                <div class="stat-card">
+                    <h3>BTC Price Change</h3>
+                    <div class="value" style="color: ${stats.btc_price_change >= 0 ? '#10b981' : '#ef4444'}">
+                        ${stats.btc_price_change !== null ? (stats.btc_price_change >= 0 ? '+' : '') + stats.btc_price_change.toFixed(2) : 'N/A'}
+                    </div>
+                    <div class="label">${stats.btc_price_change_percent !== null ? (stats.btc_price_change_percent >= 0 ? '+' : '') + stats.btc_price_change_percent.toFixed(2) + '%' : ''}</div>
+                </div>
+                <div class="stat-card">
+                    <h3>UP Token - Avg Price</h3>
+                    <div class="value">${stats.up.avg ? stats.up.avg.toFixed(4) : 'N/A'}</div>
+                    <div class="label">Range: ${stats.up.min ? stats.up.min.toFixed(4) : 'N/A'} - ${stats.up.max ? stats.up.max.toFixed(4) : 'N/A'}</div>
+                </div>
+                <div class="stat-card">
+                    <h3>DOWN Token - Avg Price</h3>
+                    <div class="value">${stats.down.avg ? stats.down.avg.toFixed(4) : 'N/A'}</div>
+                    <div class="label">Range: ${stats.down.min ? stats.down.min.toFixed(4) : 'N/A'} - ${stats.down.max ? stats.down.max.toFixed(4) : 'N/A'}</div>
+                </div>
+                <div class="stat-card">
+                    <h3>UP Token - Data Points</h3>
+                    <div class="value">${stats.up.count}</div>
+                </div>
+                <div class="stat-card">
+                    <h3>DOWN Token - Data Points</h3>
+                    <div class="value">${stats.down.count}</div>
+                </div>
+            `;
+        }
+
+        // Sample data for large datasets to improve performance
+        // Returns both sampled data and a map for looking up original data
+        function sampleData(data, maxPoints = 2000) {
+            if (data.length <= maxPoints) {
+                return { sampled: data, indexMap: data.map((_, i) => i) };
+            }
+            
+            const step = Math.ceil(data.length / maxPoints);
+            const sampled = [];
+            const indexMap = [];
+            
+            for (let i = 0; i < data.length; i += step) {
+                sampled.push(data[i]);
+                indexMap.push(i);
+            }
+            // Always include the last point
+            if (indexMap[indexMap.length - 1] !== data.length - 1) {
+                sampled.push(data[data.length - 1]);
+                indexMap.push(data.length - 1);
+            }
+            return { sampled, indexMap };
+        }
+
+        // Display charts
+        function displayCharts(marketData) {
+            const chartsDiv = document.getElementById('charts');
+            
+            if (!marketData.history || (!marketData.history.up.length && !marketData.history.down.length)) {
+                chartsDiv.innerHTML = '<div class="no-data">No price history data available for this market</div>';
+                return;
+            }
+
+            chartsDiv.innerHTML = `
+                <div class="chart-container">
+                    <div class="chart-title">UP Token Price History</div>
+                    <canvas id="upChart"></canvas>
+                </div>
+                <div class="chart-container">
+                    <div class="chart-title">DOWN Token Price History</div>
+                    <canvas id="downChart"></canvas>
+                </div>
+                <div class="chart-container">
+                    <div class="chart-title">Combined Price History</div>
+                    <canvas id="combinedChart"></canvas>
+                </div>
+            `;
+
+            // Prepare data and sample if needed
+            const upDataRaw = marketData.history.up || [];
+            const downDataRaw = marketData.history.down || [];
+            
+            const upSampled = sampleData(upDataRaw);
+            const downSampled = sampleData(downDataRaw);
+
+            // Create UP token chart
+            if (upSampled.sampled.length > 0) {
+                createChart('upChart', 'UP Token', upSampled.sampled, upDataRaw, '#10b981');
+            }
+
+            // Create DOWN token chart
+            if (downSampled.sampled.length > 0) {
+                createChart('downChart', 'DOWN Token', downSampled.sampled, downDataRaw, '#ef4444');
+            }
+
+            // Create combined chart
+            if (upSampled.sampled.length > 0 || downSampled.sampled.length > 0) {
+                createCombinedChart('combinedChart', upSampled.sampled, downSampled.sampled, upDataRaw, downDataRaw);
+            }
+        }
+
+        // Create individual token chart
+        function createChart(canvasId, label, sampledData, originalData, color) {
+            const ctx = document.getElementById(canvasId).getContext('2d');
+            
+            const chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: sampledData.map(d => `${d.time}s`),
+                    datasets: [{
+                        label: label,
+                        data: sampledData.map(d => d.price),
+                        borderColor: color,
+                        backgroundColor: color + '20',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.4,
+                        pointRadius: 0,
+                        pointHoverRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top'
+                        },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false,
+                            callbacks: {
+                                afterLabel: function(context) {
+                                    const index = context.dataIndex;
+                                    if (sampledData[index]) {
+                                        const btcPrice = sampledData[index].btc_price;
+                                        return `BTC: $${btcPrice.toFixed(2)}`;
+                                    }
+                                    return '';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Time (seconds since market start)'
+                            },
+                            ticks: {
+                                maxTicksLimit: 20
+                            }
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: 'Token Price'
+                            },
+                            min: 0,
+                            max: 1
+                        }
+                    }
+                }
+            });
+        }
+
+        // Create combined chart
+        function createCombinedChart(canvasId, upSampledData, downSampledData, upOriginalData, downOriginalData) {
+            const ctx = document.getElementById(canvasId).getContext('2d');
+            
+            const datasets = [];
+            
+            if (upSampledData.length > 0) {
+                datasets.push({
+                    label: 'UP Token',
+                    data: upSampledData.map(d => ({ x: d.time, y: d.price })),
+                    borderColor: '#10b981',
+                    backgroundColor: '#10b98120',
+                    borderWidth: 2,
+                    fill: true,
+                    tension: 0.4,
+                    pointRadius: 0,
+                    pointHoverRadius: 4
+                });
+            }
+            
+            if (downSampledData.length > 0) {
+                datasets.push({
+                    label: 'DOWN Token',
+                    data: downSampledData.map(d => ({ x: d.time, y: d.price })),
+                    borderColor: '#ef4444',
+                    backgroundColor: '#ef444420',
+                    borderWidth: 2,
+                    fill: true,
+                    tension: 0.4,
+                    pointRadius: 0,
+                    pointHoverRadius: 4
+                });
+            }
+
+            const chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    datasets: datasets
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top'
+                        },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false,
+                            callbacks: {
+                                afterLabel: function(context) {
+                                    const datasetIndex = context.datasetIndex;
+                                    const dataIndex = context.dataIndex;
+                                    const data = datasetIndex === 0 ? upSampledData : downSampledData;
+                                    if (data && data[dataIndex]) {
+                                        const btcPrice = data[dataIndex].btc_price;
+                                        return `BTC: $${btcPrice.toFixed(2)}`;
+                                    }
+                                    return '';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            type: 'linear',
+                            position: 'bottom',
+                            title: {
+                                display: true,
+                                text: 'Time (seconds since market start)'
+                            }
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: 'Token Price'
+                            },
+                            min: 0,
+                            max: 1
+                        }
+                    }
+                }
+            });
+        }
+
+        // Load analysis markets
+        async function loadAnalysisMarkets(marketType) {
+            const gridDiv = document.getElementById('analysis-grid');
+            gridDiv.innerHTML = '<div class="loading">Loading markets for analysis...</div>';
+
+            try {
+                const response = await fetch(`${API_BASE}/markets/${marketType}`);
+                const markets = await response.json();
+
+                if (markets.length === 0) {
+                    gridDiv.innerHTML = '<div class="no-data">No markets available for analysis</div>';
+                    return;
+                }
+
+                // Clear existing charts
+                analysisCharts.clear();
+                gridDiv.innerHTML = '';
+
+                // Load and display each market
+                for (const market of markets.slice(0, 20)) { // Limit to 20 markets for performance
+                    await loadAnalysisMarket(market, marketType, gridDiv);
+                }
+            } catch (error) {
+                console.error('Error loading analysis markets:', error);
+                gridDiv.innerHTML = `<div class="error">Error loading markets: ${error.message}</div>`;
+            }
+        }
+
+        // Load and display analysis for a single market
+        async function loadAnalysisMarket(market, marketType, container) {
+            try {
+                const dataResponse = await fetch(`${API_BASE}/market/${marketType}/${market.filename}`);
+                if (!dataResponse.ok) return;
+
+                const marketData = await dataResponse.json();
+                
+                if (!marketData.history || (!marketData.history.up.length && !marketData.history.down.length)) {
+                    return;
+                }
+
+                // Create chart container
+                const chartDiv = document.createElement('div');
+                chartDiv.className = 'chart-container';
+                chartDiv.innerHTML = `
+                    <div class="chart-title">${market.displayName}</div>
+                    <canvas id="analysis-${market.filename}"></canvas>
+                `;
+                container.appendChild(chartDiv);
+
+                // Create analysis chart
+                createAnalysisChart(`analysis-${market.filename}`, marketData, market);
+            } catch (error) {
+                console.error(`Error loading market ${market.filename}:`, error);
+            }
+        }
+
+        // Create analysis chart with BTC delta and token prices
+        function createAnalysisChart(canvasId, marketData, market) {
+            const ctx = document.getElementById(canvasId).getContext('2d');
+            
+            const upData = marketData.history.up || [];
+            const downData = marketData.history.down || [];
+            const startBtcPrice = marketData.market_start_btc_price;
+
+            if (upData.length === 0 && downData.length === 0) {
+                return;
+            }
+
+            // Calculate BTC delta (change from start price)
+            const btcDeltaData = [];
+            const allData = [...upData, ...downData].sort((a, b) => a.time - b.time);
+            const timeMap = new Map();
+            
+            // Combine data by time
+            allData.forEach(entry => {
+                if (!timeMap.has(entry.time)) {
+                    timeMap.set(entry.time, { time: entry.time, btc_price: entry.btc_price });
+                }
+            });
+
+            // Calculate delta for each time point
+            timeMap.forEach((entry, time) => {
+                btcDeltaData.push({
+                    time: time,
+                    delta: entry.btc_price - startBtcPrice
+                });
+            });
+
+            btcDeltaData.sort((a, b) => a.time - b.time);
+
+            // Sample data if needed
+            const upSampled = sampleData(upData);
+            const downSampled = sampleData(downData);
+            const btcDeltaSampled = sampleData(btcDeltaData);
+
+            const datasets = [];
+
+            // Add BTC delta dataset (on right Y axis)
+            if (btcDeltaSampled.sampled.length > 0) {
+                datasets.push({
+                    label: 'BTC Delta ($)',
+                    data: btcDeltaSampled.sampled.map(d => ({ x: d.time, y: d.delta })),
+                    borderColor: '#3b82f6',
+                    backgroundColor: '#3b82f620',
+                    borderWidth: 2,
+                    fill: false,
+                    tension: 0.4,
+                    pointRadius: 0,
+                    pointHoverRadius: 4,
+                    yAxisID: 'y1'
+                });
+            }
+
+            // Add UP token dataset
+            if (upSampled.sampled.length > 0) {
+                datasets.push({
+                    label: 'UP Token',
+                    data: upSampled.sampled.map(d => ({ x: d.time, y: d.price })),
+                    borderColor: '#10b981',
+                    backgroundColor: '#10b98120',
+                    borderWidth: 2,
+                    fill: true,
+                    tension: 0.4,
+                    pointRadius: 0,
+                    pointHoverRadius: 4,
+                    yAxisID: 'y'
+                });
+            }
+
+            // Add DOWN token dataset
+            if (downSampled.sampled.length > 0) {
+                datasets.push({
+                    label: 'DOWN Token',
+                    data: downSampled.sampled.map(d => ({ x: d.time, y: d.price })),
+                    borderColor: '#ef4444',
+                    backgroundColor: '#ef444420',
+                    borderWidth: 2,
+                    fill: true,
+                    tension: 0.4,
+                    pointRadius: 0,
+                    pointHoverRadius: 4,
+                    yAxisID: 'y'
+                });
+            }
+
+            const chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    datasets: datasets
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false
+                    },
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top'
+                        },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false,
+                            callbacks: {
+                                afterLabel: function(context) {
+                                    const datasetIndex = context.datasetIndex;
+                                    const dataIndex = context.dataIndex;
+                                    
+                                    if (datasets[datasetIndex].label === 'BTC Delta ($)') {
+                                        const entry = btcDeltaSampled.sampled[dataIndex];
+                                        if (entry) {
+                                            const actualBtcPrice = startBtcPrice + entry.delta;
+                                            return `BTC: $${actualBtcPrice.toFixed(2)}`;
+                                        }
+                                    } else {
+                                        const data = datasets[datasetIndex].label === 'UP Token' ? upSampled.sampled : downSampled.sampled;
+                                        if (data && data[dataIndex]) {
+                                            const btcPrice = data[dataIndex].btc_price;
+                                            return `BTC: $${btcPrice.toFixed(2)}`;
+                                        }
+                                    }
+                                    return '';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            type: 'linear',
+                            position: 'bottom',
+                            title: {
+                                display: true,
+                                text: 'Time (seconds)'
+                            }
+                        },
+                        y: {
+                            type: 'linear',
+                            position: 'left',
+                            title: {
+                                display: true,
+                                text: 'Token Price'
+                            },
+                            min: 0,
+                            max: 1,
+                            grid: {
+                                drawOnChartArea: true
+                            }
+                        },
+                        y1: {
+                            type: 'linear',
+                            position: 'right',
+                            title: {
+                                display: true,
+                                text: 'BTC Delta ($)'
+                            },
+                            grid: {
+                                drawOnChartArea: false
+                            }
+                        }
+                    }
+                }
+            });
+
+            analysisCharts.set(canvasId, chart);
+        }
+
+        // Load BTC rate markets
+        async function loadBtcRateMarkets(marketType) {
+            const gridDiv = document.getElementById('btc-rate-grid');
+            gridDiv.innerHTML = '<div class="loading">Loading markets for BTC change rate analysis...</div>';
+
+            try {
+                const response = await fetch(`${API_BASE}/markets/${marketType}`);
+                const markets = await response.json();
+
+                if (markets.length === 0) {
+                    gridDiv.innerHTML = '<div class="no-data">No markets available for analysis</div>';
+                    return;
+                }
+
+                // Clear existing charts
+                gridDiv.innerHTML = '';
+
+                // Load and display each market
+                for (const market of markets.slice(0, 20)) { // Limit to 20 markets for performance
+                    await loadBtcRateMarket(market, marketType, gridDiv);
+                }
+            } catch (error) {
+                console.error('Error loading BTC rate markets:', error);
+                gridDiv.innerHTML = `<div class="error">Error loading markets: ${error.message}</div>`;
+            }
+        }
+
+        // Load and display BTC rate for a single market
+        async function loadBtcRateMarket(market, marketType, container) {
+            try {
+                const dataResponse = await fetch(`${API_BASE}/market/${marketType}/${market.filename}`);
+                if (!dataResponse.ok) return;
+
+                const marketData = await dataResponse.json();
+                
+                if (!marketData.history || (!marketData.history.up.length && !marketData.history.down.length)) {
+                    return;
+                }
+
+                // Create chart container
+                const chartDiv = document.createElement('div');
+                chartDiv.className = 'chart-container';
+                chartDiv.innerHTML = `
+                    <div class="chart-title">${market.displayName}</div>
+                    <canvas id="btc-rate-${market.filename}"></canvas>
+                `;
+                container.appendChild(chartDiv);
+
+                // Create BTC rate chart
+                createBtcRateChart(`btc-rate-${market.filename}`, marketData, market);
+            } catch (error) {
+                console.error(`Error loading market ${market.filename}:`, error);
+            }
+        }
+
+        // Create BTC price change rate chart
+        function createBtcRateChart(canvasId, marketData, market) {
+            const ctx = document.getElementById(canvasId).getContext('2d');
+            
+            const upData = marketData.history.up || [];
+            const downData = marketData.history.down || [];
+            const startBtcPrice = marketData.market_start_btc_price;
+
+            if (upData.length === 0 && downData.length === 0) {
+                return;
+            }
+
+            // Combine all data points and sort by time
+            const allData = [...upData, ...downData];
+            const timeMap = new Map();
+            
+            // Get unique time points with BTC prices
+            allData.forEach(entry => {
+                if (!timeMap.has(entry.time) || Math.abs(timeMap.get(entry.time).btc_price - entry.btc_price) > 0.01) {
+                    timeMap.set(entry.time, { time: entry.time, btc_price: entry.btc_price });
+                }
+            });
+
+            // Convert to array and sort by time
+            const btcData = Array.from(timeMap.values()).sort((a, b) => a.time - b.time);
+
+            if (btcData.length < 2) {
+                return;
+            }
+
+            // Calculate change rate (percentage change per second)
+            const changeRateData = [];
+            for (let i = 1; i < btcData.length; i++) {
+                const prev = btcData[i - 1];
+                const curr = btcData[i];
+                const timeDiff = curr.time - prev.time;
+                
+                if (timeDiff > 0) {
+                    // Calculate percentage change per second
+                    const priceChange = curr.btc_price - prev.btc_price;
+                    const percentChange = (priceChange / prev.btc_price) * 100;
+                    const ratePerSecond = percentChange / timeDiff;
+                    
+                    changeRateData.push({
+                        time: curr.time,
+                        rate: ratePerSecond * 100, // Convert to basis points per second (0.01% per second)
+                        btc_price: curr.btc_price
+                    });
+                }
+            }
+
+            if (changeRateData.length === 0) {
+                return;
+            }
+
+            // Sample data if needed
+            const rateSampled = sampleData(changeRateData);
+
+            // Also get token prices for context
+            const upSampled = sampleData(upData);
+            const downSampled = sampleData(downData);
+
+            const datasets = [];
+
+            // Add BTC change rate dataset (on right Y axis)
+            datasets.push({
+                label: 'BTC Change Rate (%/sec)',
+                data: rateSampled.sampled.map(d => ({ x: d.time, y: d.rate })),
+                borderColor: '#3b82f6',
+                backgroundColor: '#3b82f620',
+                borderWidth: 2,
+                fill: true,
+                tension: 0.4,
+                pointRadius: 0,
+                pointHoverRadius: 4,
+                yAxisID: 'y1'
+            });
+
+            // Add UP token dataset
+            if (upSampled.sampled.length > 0) {
+                datasets.push({
+                    label: 'UP Token',
+                    data: upSampled.sampled.map(d => ({ x: d.time, y: d.price })),
+                    borderColor: '#10b981',
+                    backgroundColor: '#10b98120',
+                    borderWidth: 2,
+                    fill: true,
+                    tension: 0.4,
+                    pointRadius: 0,
+                    pointHoverRadius: 4,
+                    yAxisID: 'y'
+                });
+            }
+
+            // Add DOWN token dataset
+            if (downSampled.sampled.length > 0) {
+                datasets.push({
+                    label: 'DOWN Token',
+                    data: downSampled.sampled.map(d => ({ x: d.time, y: d.price })),
+                    borderColor: '#ef4444',
+                    backgroundColor: '#ef444420',
+                    borderWidth: 2,
+                    fill: true,
+                    tension: 0.4,
+                    pointRadius: 0,
+                    pointHoverRadius: 4,
+                    yAxisID: 'y'
+                });
+            }
+
+            // Find min/max rates for Y axis scaling
+            const rates = rateSampled.sampled.map(d => d.rate);
+            const minRate = Math.min(...rates);
+            const maxRate = Math.max(...rates);
+            const padding = (maxRate - minRate) * 0.1 || 0.01;
+
+            const chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    datasets: datasets
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false
+                    },
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top'
+                        },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false,
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.dataset.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.dataset.label === 'BTC Change Rate (%/sec)') {
+                                        label += context.parsed.y.toFixed(4) + '%/sec';
+                                    } else {
+                                        label += context.parsed.y.toFixed(4);
+                                    }
+                                    return label;
+                                },
+                                afterLabel: function(context) {
+                                    const datasetIndex = context.datasetIndex;
+                                    const dataIndex = context.dataIndex;
+                                    
+                                    if (datasets[datasetIndex].label === 'BTC Change Rate (%/sec)') {
+                                        const entry = rateSampled.sampled[dataIndex];
+                                        if (entry) {
+                                            return `BTC: $${entry.btc_price.toFixed(2)}`;
+                                        }
+                                    } else {
+                                        const data = datasets[datasetIndex].label === 'UP Token' ? upSampled.sampled : downSampled.sampled;
+                                        if (data && data[dataIndex]) {
+                                            const btcPrice = data[dataIndex].btc_price;
+                                            return `BTC: $${btcPrice.toFixed(2)}`;
+                                        }
+                                    }
+                                    return '';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            type: 'linear',
+                            position: 'bottom',
+                            title: {
+                                display: true,
+                                text: 'Time (seconds)'
+                            }
+                        },
+                        y: {
+                            type: 'linear',
+                            position: 'left',
+                            title: {
+                                display: true,
+                                text: 'Token Price'
+                            },
+                            min: 0,
+                            max: 1,
+                            grid: {
+                                drawOnChartArea: true
+                            }
+                        },
+                        y1: {
+                            type: 'linear',
+                            position: 'right',
+                            title: {
+                                display: true,
+                                text: 'BTC Change Rate (%/sec)'
+                            },
+                            min: minRate - padding,
+                            max: maxRate + padding,
+                            grid: {
+                                drawOnChartArea: false
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Initialize on page load
+        loadMarkets();
+    </script>
+</body>
+</html>
